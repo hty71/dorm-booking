@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分區宿舍檢查預約系統 (測試版)</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
+        .container { max-width: 720px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h2 { margin: 0; color: #2c3e50; font-size: 22px; }
+        .btn-query { background: #3498db; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s; }
+        .btn-query:hover { background: #2980b9; }
+
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; color: #34495e; font-size: 14px; }
+        select, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; font-size: 15px; box-sizing: border-box; }
+        .notice-card { background: #fff8e1; border-left: 4px solid #f39c12; padding: 14px 18px; border-radius: 4px; margin-bottom: 20px; }
+        .notice-card h4 { margin: 0 0 6px 0; color: #d35400; font-size: 15px; }
+        .notice-content { font-size: 13.5px; color: #7f6000; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+        
+        .date-tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; }
+        .date-tab-btn { padding: 8px 14px; background: #e9ecef; border: 1px solid #ced4da; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: bold; color: #495057; white-space: nowrap; transition: 0.2s; }
+        .date-tab-btn.active { background: #3498db; color: white; border-color: #2980b9; }
+        
+        .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .slot-card { border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px; cursor: pointer; transition: all 0.2s; position: relative; background: #fff; text-align: center; }
+        .slot-card:hover { border-color: #3498db; transform: translateY(-2px); }
+        .slot-card.selected { border-color: #27ae60; background: #f0fff4; box-shadow: 0 2px 8px rgba(39,174,96,0.15); }
+        .slot-card.disabled { opacity: 0.55; cursor: not-allowed; background: #f8f9fa; border-color: #ddd; transform: none; }
+        .slot-time { font-size: 15px; font-weight: bold; color: #2d3748; margin-bottom: 6px; }
+        .slot-status { font-size: 12px; color: #718096; }
+        .slot-badge-full { color: #e53e3e; font-weight: bold; }
+        
+        .footer-box { border-top: 1px solid #edf2f7; padding-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        #count { font-size: 14px; font-weight: bold; color: #2c3e50; margin: 0; }
+        #submitBtn { padding: 10px 24px; background: #27ae60; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.2s; }
+        #submitBtn:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        /* 查詢彈窗樣式 */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; }
+        .modal-box { background: white; width: 90%; max-width: 480px; border-radius: 8px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .modal-header h3 { margin: 0; font-size: 18px; color: #2c3e50; }
+        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+        .query-result-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin-top: 15px; display: none; font-size: 14px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-bar">
+        <h2>🏠 分區宿舍離宿檢查預約 (測試版)</h2>
+        <button type="button" class="btn-query" onclick="openQueryModal()">🔍 查詢我的預約紀錄</button>
+    </div>
+
+    <div class="notice-card">
+        <h4>📢 離宿辦理重要注意事項：</h4>
+        <div id="noticeBox" class="notice-content">請先選擇下方宿舍區域以載入專屬注意事項...</div>
+    </div>
+
+    <form id="form">
+        <div class="form-group">
+            <label for="area">1. 選擇宿舍區域樓層：</label>
+            <select id="area" name="area" required onchange="handleAreaChange()">
+                <option value="">-- 請選擇宿舍區域樓層 --</option>
+                <option value="國際3樓">國際3樓</option>
+                <option value="國際5樓">國際5樓</option>
+                <option value="國際6樓">國際6樓</option>
+                <option value="國際7樓">國際7樓</option>
+                <option value="國際8樓">國際8樓</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="student_id">2. 房號床號：</label>
+            <select id="student_id" name="student_id" required disabled onchange="handleBedChange()">
+                <option value="">-- 請先選擇上方宿舍區域樓層 --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="name">3. 學生姓名：</label>
+            <input type="text" id="name" name="name" placeholder="請輸入姓名" required>
+        </div>
+
+        <div class="form-group">
+            <label for="job">4. 主要負責打掃空間：</label>
+            <select id="job" name="job" required disabled>
+                <option value="">-- 請先選擇上方房號床號 --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="job2">5. 兼任負責打掃空間（選填）：</label>
+            <select id="job2" name="job2" disabled>
+                <option value="">-- 請先選擇上方房號床號 --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="note">6. 備註事項（選填）：</label>
+            <input type="text" id="note" name="note">
+        </div>
+
+        <div id="slots_section" style="display: none; margin-top: 25px;">
+            <label style="font-size: 15px; margin-bottom: 10px;">7. 請挑選「第1、2次檢查及離宿檢查」共 3 個時段（各時段必須分屬不同日期）：</label>
+            
+            <div id="date_tabs_bar" class="date-tabs-bar"></div>
+
+            <div class="slots-grid">
+                {% for row in slots_data %}
+                    {% set row_time = row[0] %}
+                    {% set max_limit = row[1] %}
+                    {% set row_area = row[2] %}
+                    {% set key = row_area ~ '_' ~ row_time %}
+                    {% set current_count = slot_counts[key] if key in slot_counts else 0 %}
+                    {% set is_full = (current_count >= max_limit) %}
+
+                    <div class="slot-card area-{{ row_area }} {% if is_full %}disabled{% endif %}" 
+                         data-rawtime="{{ row_time }}" 
+                         onclick="toggleCard(this)" 
+                         style="display: none;">
+                        <input type="checkbox" class="time" value="{{ row_time }}" style="display: none;" {% if is_full %}disabled{% endif %}>
+                        <div class="slot-time js-time-display">{{ row_time }}</div>
+                        <div class="slot-status">
+                            {% if is_full %}
+                                <span class="slot-badge-full">已額滿</span>
+                            {% else %}
+                                剩餘: {{ max_limit - current_count }}人
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <div class="footer-box">
+                <p id="count">已選擇：0 / 3 個檢查時段</p>
+                <button type="submit" id="submitBtn" disabled>確認送出預約</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 🔍 學生預約查詢彈窗 -->
+<div id="queryModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>🔍 查詢離宿預約紀錄</h3>
+            <button type="button" class="modal-close" onclick="closeQueryModal()">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+                <label style="font-size: 13px;">宿舍樓層：</label>
+                <select id="query_area" onchange="handleQueryAreaChange()">
+                    <option value="國際3樓">國際3樓</option>
+                    <option value="國際5樓">國際5樓</option>
+                    <option value="國際6樓">國際6樓</option>
+                    <option value="國際7樓">國際7樓</option>
+                    <option value="國際8樓">國際8樓</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size: 13px;">房號床位：</label>
+                <select id="query_bed">
+                    <option value="">-- 請先選擇上方樓層 --</option>
+                </select>
+            </div>
+            <button type="button" class="btn-query" onclick="doQueryBooking()" style="padding: 10px; width: 100%;">送出查詢</button>
+        </div>
+
+        <div id="queryResultBox" class="query-result-box"></div>
+    </div>
+</div>
+
+<script>
+function openQueryModal() {
+    document.getElementById("queryModal").style.display = "flex";
+    document.getElementById("queryResultBox").style.display = "none";
+    handleQueryAreaChange();
+}
+
+function closeQueryModal() {
+    document.getElementById("queryModal").style.display = "none";
+}
+
+// 彈窗內依據選取的樓層動態生成房號床位下拉選單
+function handleQueryAreaChange() {
+    const area = document.getElementById("query_area").value;
+    const bedSelect = document.getElementById("query_bed");
+    const floorMatch = area.match(/\d+/);
+    if (!floorMatch) return;
+    const floorNum = floorMatch[0];
+
+    let htmlStr = '<option value="">-- 請選擇房號床位 --</option>';
+    for (let r = 1; r <= 12; r++) {
+        let roomNo = `${floorNum}${String(r).padStart(2, '0')}`;
+        ['A', 'B', 'C', 'D'].forEach(letter => {
+            htmlStr += `<option value="${roomNo}${letter}">${roomNo}${letter} 床位</option>`;
+        });
+    }
+    bedSelect.innerHTML = htmlStr;
+}
+
+function doQueryBooking() {
+    const area = document.getElementById("query_area").value;
+    const bed = document.getElementById("query_bed").value.trim();
+    const resultBox = document.getElementById("queryResultBox");
+
+    if (!bed) {
+        alert("請選擇房號床位！");
+        return;
+    }
+
+    fetch("/query_booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ area: area, student_id: bed })
+    })
+    .then(r => r.json())
+    .then(res => {
+        resultBox.style.display = "block";
+        if (res.status === "success") {
+            const d = res.data;
+            resultBox.innerHTML = `
+                <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;">
+                    <b>學生姓名：</b>${d.name} (${d.student_id})<br>
+                    <b>打掃區域：</b>${d.job}
+                </div>
+                <div>
+                    <b>第1次檢查：</b>${d.time1}<br>
+                    <b>第2次檢查：</b>${d.time2}<br>
+                    <b>離宿檢查：</b>${d.time3}<br>
+                    <b>備註：</b>${d.note}
+                </div>
+            `;
+        } else {
+            resultBox.innerHTML = `<span style="color: #e53e3e;">❌ ${res.message}</span>`;
+        }
+    })
+    .catch(err => {
+        alert("連線失敗，請稍後再試！");
+    });
+}
+
+function loadAnnouncement(area) {
+    const noticeBox = document.getElementById("noticeBox");
+    if (!area) {
+        noticeBox.innerText = "請先選擇下方宿舍區域以載入專屬注意事項...";
+        return;
+    }
+    fetch(`/get_announcement?area=${encodeURIComponent(area)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.content) {
+                noticeBox.innerText = data.content;
+            } else {
+                noticeBox.innerText = "目前此樓層無特別注意事項。";
+            }
+        })
+        .catch(err => {
+            console.error("載入注意事項失敗:", err);
+            noticeBox.innerText = "1. 請確實清空個人物品與寢室垃圾。\n2. 離宿前請將個人負責打掃空間清理乾淨。\n3. 請準時於寢室等候幹部檢查。";
+        });
+}
+
+function handleAreaChange() {
+    const areaSelect = document.getElementById("area");
+    const bedSelect = document.getElementById("student_id");
+    const jobSelect = document.getElementById("job");
+    const job2Select = document.getElementById("job2");
+    const selectedArea = areaSelect.value;
+    
+    loadAnnouncement(selectedArea);
+    filterSlots();
+    
+    jobSelect.innerHTML = '<option value="">-- 請先選擇上方房號床號 --</option>';
+    jobSelect.disabled = true;
+    job2Select.innerHTML = '<option value="">-- 請先選擇上方房號床號 --</option>';
+    job2Select.disabled = true;
+
+    if (!selectedArea) {
+        bedSelect.innerHTML = '<option value="">-- 請先選擇上方宿舍區域樓層 --</option>';
+        bedSelect.disabled = true;
+        return;
+    }
+    
+    const floorMatch = selectedArea.match(/\d+/);
+    if (!floorMatch) return;
+    const floorNum = floorMatch[0];
+    
+    fetch("/get_occupied_beds?area=" + encodeURIComponent(selectedArea))
+    .then(r => {
+        if (!r.ok) throw new Error(`HTTP 錯誤: ${r.status}`);
+        return r.json();
+    })
+    .then(data => {
+        const occupiedBeds = data && data.occupied ? data.occupied : []; 
+        let htmlStr = '<option value="">-- 請選擇您的房號床號 --</option>';
+        
+        for (let r = 1; r <= 12; r++) {
+            let roomNo = `${floorNum}${String(r).padStart(2, '0')}`; 
+            ['A', 'B', 'C', 'D'].forEach(letter => {
+                let fullBedCode = `${roomNo}${letter}`; 
+                if (!occupiedBeds.includes(fullBedCode)) {
+                    htmlStr += `<option value="${fullBedCode}">${fullBedCode} 床位</option>`;
+                }
+            });
+        }
+        bedSelect.innerHTML = htmlStr;
+        bedSelect.disabled = false;
+    })
+    .catch(err => {
+        console.error("讀取床位失敗，啟動全開放容錯模式:", err);
+        let htmlStr = '<option value="">-- 請選擇您的房號床號 --</option>';
+        for (let r = 1; r <= 12; r++) {
+            let roomNo = `${floorNum}${String(r).padStart(2, '0')}`;
+            ['A', 'B', 'C', 'D'].forEach(letter => { 
+                htmlStr += `<option value="${roomNo}${letter}">${roomNo}${letter} 床位</option>`; 
+            });
+        }
+        bedSelect.innerHTML = htmlStr;
+        bedSelect.disabled = false;
+    });
+}
+
+function handleBedChange() {
+    const areaVal = document.getElementById("area").value;
+    const bedVal = document.getElementById("student_id").value; 
+    const jobSelect = document.getElementById("job");
+    const job2Select = document.getElementById("job2");
+    
+    if(!bedVal) {
+        jobSelect.innerHTML = '<option value="">-- 請先選擇上方房號床號 --</option>';
+        jobSelect.disabled = true;
+        job2Select.innerHTML = '<option value="">-- 請先選擇上方房號床號 --</option>';
+        job2Select.disabled = true;
+        return;
+    }
+    
+    fetch(`/get_occupied_beds?area=${encodeURIComponent(areaVal)}&room_no=${bedVal.substring(0, 3)}`)
+    .then(r => r.json())
+    .then(data => {
+        const occupiedJobs = data.occupied_jobs || []; 
+        const allJobs = ['房間內外', '洗手台', '廁所', '淋浴間'];
+        
+        let htmlStr = '<option value="">-- 請選擇您負責的打掃區域 --</option>';
+        allJobs.forEach(job => {
+            if (occupiedJobs.includes(job)) {
+                htmlStr += `<option value="${job}" disabled>${job} (❌ 已被同房室友選走)</option>`;
+            } else {
+                htmlStr += `<option value="${job}">${job}</option>`;
+            }
+        });
+        jobSelect.innerHTML = htmlStr;
+        jobSelect.disabled = false;
+
+        let htmlStr2 = '<option value="">-- 無 (僅負責上方主要區域) --</option>';
+        allJobs.forEach(job => {
+            if (occupiedJobs.includes(job)) {
+                htmlStr2 += `<option value="${job}" disabled>${job} (❌ 已被同房室友選走)</option>`;
+            } else {
+                htmlStr2 += `<option value="${job}">${job}</option>`;
+            }
+        });
+        job2Select.innerHTML = htmlStr2;
+        job2Select.disabled = false;
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    const weekDays = ["(日)", "(一)", "(二)", "(三)", "(四)", "(五)", "(六)"];
+    const currentYear = new Date().getFullYear();
+
+    document.querySelectorAll(".slot-card").forEach(card => {
+        let rawStr = card.getAttribute("data-rawtime"); 
+        if (!rawStr || !rawStr.includes(" ")) return; 
+        let parts = rawStr.split(" ");
+        let dateParts = parts[0].split("/"); 
+        
+        let testDate = new Date(currentYear, parseInt(dateParts[0])-1, parseInt(dateParts[1]));
+        let fullDateText = `${parts[0]} ${weekDays[testDate.getDay()]}`; 
+        
+        card.querySelector(".js-time-display").innerText = `${parts[0]} ${weekDays[testDate.getDay()]} ${parts[1]}`;
+        card.setAttribute("data-date-group", fullDateText);
+    });
+});
+
+function generateDateTabs(areaClass) {
+    const tabsBar = document.getElementById("date_tabs_bar");
+    tabsBar.innerHTML = ""; 
+    let activeDates = [];
+    document.querySelectorAll(`.${areaClass}`).forEach(card => {
+        let dGroup = card.getAttribute("data-date-group");
+        if (dGroup && !activeDates.includes(dGroup)) activeDates.push(dGroup);
+    });
+
+    if(activeDates.length === 0) {
+        tabsBar.innerHTML = '<p style="color:gray;font-size:14px;">目前此樓層尚未開放任何預約時段。</p>';
+        return;
+    }
+
+    activeDates.forEach((dateText, index) => {
+        let btn = document.createElement("button");
+        btn.type = "button"; btn.className = "date-tab-btn"; btn.innerText = dateText;
+        btn.onclick = function() { switchDateTab(dateText, btn); };
+        tabsBar.appendChild(btn);
+        if(index === 0) switchDateTab(dateText, btn);
+    });
+}
+
+function switchDateTab(targetDate, activeBtn) {
+    document.querySelectorAll(".date-tab-btn").forEach(b => b.classList.remove("active"));
+    activeBtn.classList.add("active");
+    const areaClass = `area-${document.getElementById("area").value}`;
+    document.querySelectorAll(`.slot-card`).forEach(card => card.style.display = "none");
+    document.querySelectorAll(`.slot-card.${areaClass}`).forEach(card => {
+        if (card.getAttribute("data-date-group") === targetDate) card.style.display = "block";
+    });
+}
+
+function toggleCard(card) {
+    const checkbox = card.querySelector('.time');
+    if (checkbox.disabled) return;
+    checkbox.checked = !checkbox.checked;
+    if (checkbox.checked) card.classList.add('selected'); else card.classList.remove('selected');
+    updateCount();
+}
+
+function filterSlots() {
+    const selectedArea = document.getElementById("area").value;
+    const slotsSection = document.getElementById("slots_section");
+    document.querySelectorAll(".slot-card").forEach(card => {
+        card.classList.remove('selected');
+        const cb = card.querySelector('.time');
+        if(cb) cb.checked = false;
+        card.style.display = "none";
+    });
+    updateCount();
+    if (!selectedArea) { slotsSection.style.display = "none"; return; }
+    slotsSection.style.display = "block";
+    generateDateTabs(`area-${selectedArea}`);
+}
+
+function updateCount() {
+    let count = 0;
+    document.querySelectorAll(".time").forEach(cb => { if (cb.checked) count++; });
+    document.getElementById("count").innerText = `已選擇：${count} / 3 個檢查時段`;
+    document.getElementById("submitBtn").disabled = (count !== 3);
+}
+
+document.getElementById("form").addEventListener("submit", function(e){
+    e.preventDefault();
+    let areaVal = document.getElementById("area").value;
+    let studentIdVal = document.getElementById("student_id").value; 
+    let jobVal = document.getElementById("job").value; 
+    let job2Val = document.getElementById("job2").value; 
+    let nameVal = document.getElementById("name").value.trim();
+    let noteVal = document.getElementById("note").value.trim(); 
+
+    let selectedTimes = [];
+    document.querySelectorAll(`.area-${areaVal} .time:checked`).forEach(cb => selectedTimes.push(cb.value));
+
+    if (selectedTimes.length !== 3) {
+        alert("❌ 請選擇 3 個時段。"); return;
+    }
+    if (!areaVal || !studentIdVal || !nameVal || !jobVal) {
+        alert("❌ 基本欄位未填寫完整！"); return;
+    }
+
+    let finalJob = jobVal;
+    if (job2Val && job2Val !== jobVal) {
+        finalJob = `${jobVal} + ${job2Val}`;
+    } else if (job2Val === jobVal) {
+        alert("❌ 主要打掃區域與兼任區域不能選擇同一個地方！");
+        return;
+    }
+
+    const currentYear = new Date().getFullYear();
+    let dateObjects = selectedTimes.map(timeStr => {
+        let parts = timeStr.split(" ");
+        let dateParts = parts[0].split("/");
+        let timeParts = parts[1].split(":");
+        return new Date(currentYear, parseInt(dateParts[0])-1, parseInt(dateParts[1]), parseInt(timeParts[0]), parseInt(timeParts[1]));
+    });
+
+    dateObjects.sort((a, b) => a - b);
+    const oneDayMs = 24 * 60 * 60 * 1000;
+
+    if ((dateObjects[2] - dateObjects[0]) > 7 * oneDayMs) {
+        alert("❌ 第1次檢查時間必須在離宿檢查的前一週（7天）內。"); return;
+    }
+    if ((dateObjects[2] - dateObjects[1]) > 2 * oneDayMs) {
+        alert("❌ 第2次檢查時間必須在離宿檢查的前兩天（2天）內。"); return;
+    }
+
+    let sortedTimes = dateObjects.map(d => {
+        return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    });
+
+    fetch("/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ area: areaVal, student_id: studentIdVal, name: nameVal, times: sortedTimes, note: noteVal, job: finalJob })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message);
+        if(data.status === "success") window.location.reload();
+    });
+});
+</script>
+</body>
+</html>
