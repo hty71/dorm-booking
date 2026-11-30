@@ -49,7 +49,7 @@
 <body>
 
 <div class="header">
-    <h2>👑 宿舍管理後台(測試版) —【<span style="color:#38bdf8;">{{ session['admin_area'] }}</span>】</h2>
+    <h2>👑 宿舍管理後台 —【<span style="color:#38bdf8;">{{ session['admin_area'] }}</span>】</h2>
     <a href="/admin/logout">🚪 登出</a>
 </div>
 
@@ -72,7 +72,7 @@
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
         <h3 style="margin: 0; border: none; padding: 0;">📅 檢查時段行事曆 ({{ session['admin_area'] }})</h3>
         <label style="font-size: 12.5px; font-weight: normal; cursor: pointer; color: #475569;">
-            <input type="checkbox" id="toggleEmptySlots" onchange="filterScheduleView()" checked> 隱藏無人預約時段
+            <input type="checkbox" id="toggleEmptySlots" onchange="initAdminScheduleTabs()" checked> 隱藏無人預約時段
         </label>
     </div>
     
@@ -500,53 +500,89 @@
 
     function initAdminScheduleTabs() {
         const tabsContainer = document.getElementById("admin_date_tabs");
-        if (!tabsContainer) return;
+        const scheduleContainer = document.getElementById("admin_schedule_container");
+        if (!tabsContainer || !scheduleContainer) return;
+
         tabsContainer.innerHTML = "";
+
+        const oldEmptyMsg = document.getElementById("noBookedDatesMsg");
+        if (oldEmptyMsg) oldEmptyMsg.remove();
+
+        const toggleEl = document.getElementById("toggleEmptySlots");
+        const hideEmpty = toggleEl ? toggleEl.checked : true;
+
         const rows = document.querySelectorAll(".timeline-row");
-        const dates = [];
+        const dateMap = new Map();
 
         rows.forEach(r => {
             const fullTime = r.getAttribute("data-time");
             if (fullTime && fullTime.includes(" ")) {
                 const d = fullTime.split(" ")[0];
-                if (!dates.includes(d)) dates.push(d);
+                const isEmptySlot = r.classList.contains("is-empty-slot");
                 r.setAttribute("data-date", d);
+
+                if (!dateMap.has(d)) {
+                    dateMap.set(d, false);
+                }
+                if (!isEmptySlot) {
+                    dateMap.set(d, true);
+                }
             }
         });
 
-        if (dates.length === 0) return;
+        const visibleDates = [];
+        dateMap.forEach((hasBooking, d) => {
+            if (!hideEmpty || hasBooking) {
+                visibleDates.push(d);
+            }
+        });
 
-        dates.forEach((d, idx) => {
+        if (visibleDates.length === 0) {
+            currentSelectedDate = "";
+            rows.forEach(r => r.style.display = "none");
+
+            const emptyMsg = document.createElement("div");
+            emptyMsg.id = "noBookedDatesMsg";
+            emptyMsg.style.cssText = "color: #94a3b8; font-size: 13px; padding: 14px; text-align: center; background: #f8fafc; border-radius: 6px; border: 1px dashed #cbd5e1;";
+            emptyMsg.innerText = hideEmpty ? "目前沒有有人預約的日期與時段" : "目前尚無設定時段";
+            scheduleContainer.appendChild(emptyMsg);
+            return;
+        }
+
+        if (!visibleDates.includes(currentSelectedDate)) {
+            currentSelectedDate = visibleDates[0];
+        }
+
+        visibleDates.forEach((d) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.innerText = d;
             btn.className = "date-tab-btn";
-            btn.style.cssText = "padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;";
-            
+            const isSelected = (d === currentSelectedDate);
+            btn.style.cssText = isSelected
+                ? "padding: 5px 12px; border: 1px solid #2563eb; border-radius: 16px; background: #3b82f6; color: #fff; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;"
+                : "padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: #000; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;";
+
             btn.onclick = function() {
                 currentSelectedDate = d;
-                document.querySelectorAll("#admin_date_tabs button").forEach(b => {
-                    b.style.background = "#fff";
-                    b.style.color = "#000";
-                    b.style.borderColor = "#cbd5e1";
-                });
-                btn.style.background = "#3b82f6";
-                btn.style.color = "#fff";
-                btn.style.borderColor = "#2563eb";
-                filterScheduleView();
+                initAdminScheduleTabs();
             };
 
             tabsContainer.appendChild(btn);
-            if (idx === 0) {
-                btn.click();
-            }
         });
+
+        filterScheduleView();
     }
 
     function filterScheduleView() {
         const toggleEl = document.getElementById("toggleEmptySlots");
         const hideEmpty = toggleEl ? toggleEl.checked : true;
         const rows = document.querySelectorAll(".timeline-row");
+
+        if (!currentSelectedDate) {
+            rows.forEach(r => r.style.display = "none");
+            return;
+        }
 
         rows.forEach(r => {
             const rowDate = r.getAttribute("data-date");
