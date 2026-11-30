@@ -18,7 +18,8 @@
         .btn { padding: 6px 12px; border: none; border-radius: 3px; cursor: pointer; font-weight: bold; font-size: 14px; text-decoration: none; display: inline-block; }
         .btn-green { background: #28a745; color: white; }
         .btn-red { background: #dc3545; color: white; }
-        .btn-sheets { background: #27ae60; color: white; margin-left: 10px; } 
+        .btn-sheets { background: #27ae60; color: white; }
+        .btn-excel { background: #217346; color: white; }
         label { font-weight: bold; margin-right: 5px; }
         input, select { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
         .chk-box { transform: scale(1.2); cursor: pointer; margin-left: 5px; }
@@ -51,17 +52,22 @@
     </div>
 </div>
 
-<!-- 📅 全新優化版：日期分頁行事曆檢視 -->
+<!-- 📅 日期分頁行事曆檢視 -->
 <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
         <h3 style="margin: 0; border: none; padding: 0;">📅 離宿檢查時段行事曆 ({{ session['admin_area'] }})</h3>
         <label style="font-size: 13px; font-weight: normal; cursor: pointer;">
-            <input type="checkbox" id="toggleEmptySlots" onchange="filterScheduleView()" checked> 隱藏無人選填的時段
+            <input type="checkbox" id="toggleEmptySlots" onchange="filterScheduleView()" checked> 隱藏無人選填的時段與日期
         </label>
     </div>
     
     <!-- 日期切換 Tab 標籤 -->
     <div id="admin_date_tabs" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px;"></div>
+
+    <!-- 無可用日期時的提示 -->
+    <div id="empty_schedule_notice" style="display: none; text-align: center; color: #94a3b8; font-size: 13px; padding: 15px; background: #f8fafc; border-radius: 6px; border: 1px dashed #cbd5e1;">
+        目前沒有有人預約的日期與時段
+    </div>
 
     <!-- 時間軸排程列表 -->
     <div id="admin_schedule_container" style="display: flex; flex-direction: column; gap: 8px;">
@@ -132,7 +138,7 @@
         <button class="btn btn-green" onclick="addSlot()">儲存單一時段</button>
     </div>
 
-    <!-- 批量產生時段（分鐘限制為 00, 15, 30, 45；預設 12:00 ~ 13:00） -->
+    <!-- 批量產生時段 -->
     <div style="background: #eef7ed; border: 1px solid #c3e6cb; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
         <h4 style="margin-top: 0; margin-bottom: 10px; color: #1e5631;">🤖 智慧批量自動產生時段</h4>
         <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
@@ -141,7 +147,6 @@
                 <input type="date" id="batch_date">
             </div>
 
-            <!-- 開始時間下拉選單（預設 12:00） -->
             <div>
                 <label>開始時間：</label>
                 <select id="batch_start_hour">
@@ -158,7 +163,6 @@
                 </select>
             </div>
 
-            <!-- 結束時間下拉選單（預設 13:00） -->
             <div>
                 <label>結束時間：</label>
                 <select id="batch_end_hour">
@@ -248,11 +252,15 @@
 <!-- 📋 學生預約名冊總覽 -->
 <div class="card">
     <h3>📋 學生預約名冊總覽 ({{ session['admin_area'] }})</h3>
-    <div style="margin-bottom: 15px; display: flex; align-items: center;">
+    <div style="margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
         <button class="btn btn-red" onclick="clearDatabase()" style="font-size:13px; padding: 6px 15px;">💥 清空本區所有預約紀錄</button>
         
         <a href="/admin/export/redirect" target="_blank" class="btn btn-sheets" style="font-size:13px; padding: 6px 15px;">
             📊 一鍵檢視雲端 Google 試算表
+        </a>
+
+        <a href="/admin/export/excel" class="btn btn-excel" style="font-size:13px; padding: 6px 15px;">
+            📥 匯出 Excel 檔案 (.xlsx)
         </a>
     </div>
     
@@ -493,31 +501,41 @@
             }
         });
 
-        if (dates.length === 0) return;
+        if (dates.length === 0) {
+            filterScheduleView();
+            return;
+        }
 
-        dates.forEach((d, idx) => {
+        dates.forEach((d) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.innerText = d;
             btn.className = "date-tab-btn";
+            btn.setAttribute("data-tab-date", d);
             btn.style.cssText = "padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; cursor: pointer; font-weight: bold; font-size: 13px;";
             
             btn.onclick = function() {
                 currentSelectedDate = d;
-                document.querySelectorAll("#admin_date_tabs button").forEach(b => {
-                    b.style.background = "#fff";
-                    b.style.color = "#000";
-                    b.style.borderColor = "#cbd5e1";
-                });
-                btn.style.background = "#3b82f6";
-                btn.style.color = "#fff";
-                btn.style.borderColor = "#2563eb";
+                updateActiveTabStyle();
                 filterScheduleView();
             };
 
             tabsContainer.appendChild(btn);
-            if (idx === 0) {
-                btn.click();
+        });
+
+        filterScheduleView();
+    }
+
+    function updateActiveTabStyle() {
+        document.querySelectorAll("#admin_date_tabs button").forEach(b => {
+            if (b.getAttribute("data-tab-date") === currentSelectedDate) {
+                b.style.background = "#3b82f6";
+                b.style.color = "#fff";
+                b.style.borderColor = "#2563eb";
+            } else {
+                b.style.background = "#fff";
+                b.style.color = "#000";
+                b.style.borderColor = "#cbd5e1";
             }
         });
     }
@@ -526,12 +544,44 @@
         const toggleEl = document.getElementById("toggleEmptySlots");
         const hideEmpty = toggleEl ? toggleEl.checked : true;
         const rows = document.querySelectorAll(".timeline-row");
+        const tabButtons = document.querySelectorAll("#admin_date_tabs button");
+        const emptyNotice = document.getElementById("empty_schedule_notice");
+
+        const dateHasBookings = {};
+        rows.forEach(r => {
+            const d = r.getAttribute("data-date");
+            const isEmpty = r.classList.contains("is-empty-slot");
+            if (!dateHasBookings[d]) dateHasBookings[d] = false;
+            if (!isEmpty) dateHasBookings[d] = true;
+        });
+
+        const visibleDates = [];
+        tabButtons.forEach(btn => {
+            const d = btn.getAttribute("data-tab-date");
+            if (hideEmpty && !dateHasBookings[d]) {
+                btn.style.display = "none";
+            } else {
+                btn.style.display = "inline-block";
+                visibleDates.push(d);
+            }
+        });
+
+        if (visibleDates.length > 0 && !visibleDates.includes(currentSelectedDate)) {
+            currentSelectedDate = visibleDates[0];
+        } else if (visibleDates.length === 0) {
+            currentSelectedDate = "";
+        }
+        updateActiveTabStyle();
+
+        if (emptyNotice) {
+            emptyNotice.style.display = (visibleDates.length === 0) ? "block" : "none";
+        }
 
         rows.forEach(r => {
             const rowDate = r.getAttribute("data-date");
             const isEmpty = r.classList.contains("is-empty-slot");
 
-            if (rowDate !== currentSelectedDate) {
+            if (!currentSelectedDate || rowDate !== currentSelectedDate) {
                 r.style.display = "none";
             } else if (hideEmpty && isEmpty) {
                 r.style.display = "none";
