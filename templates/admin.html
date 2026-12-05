@@ -3,23 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>宿舍分區管理後台(測試版)</title>
+    <title>宿舍分區管理後台</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f6f9; padding: 12px; margin: 0; }
-        .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: #333; color: white; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; gap: 10px; }
-        .header h2 { margin: 0; font-size: 16px; }
-        .header a { color: #ff6b6b; text-decoration: none; font-weight: bold; font-size: 14px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f6f9; padding: 12px; margin: 0; color: #1e293b; }
         
-        .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 16px; }
-        .card h3 { margin-top: 0; border-bottom: 2px solid #f2f2f2; padding-bottom: 8px; color: #2c3e50; font-size: 16px; }
+        /* 頂部導覽標頭 */
+        .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: #1e293b; color: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .header h2 { margin: 0; font-size: 16px; line-height: 1.4; }
+        .header a { color: #fca5a5; text-decoration: none; font-weight: bold; font-size: 13.5px; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
         
-        /* 📱 手機版表格滑動容器核心 */
+        .card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 16px; }
+        .card h3 { margin-top: 0; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; color: #1e293b; font-size: 16px; }
+        
+        /* 手機版表格滑動容器 */
         .table-responsive {
             width: 100%;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
-            border-radius: 6px;
+            border-radius: 8px;
             border: 1px solid #e2e8f0;
             margin: 10px 0;
         }
@@ -29,12 +31,12 @@
         th { background-color: #f8fafc; color: #334155; font-weight: bold; }
         tr:nth-child(even) { background-color: #fcfdfe; }
         
-        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        .btn { padding: 7px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
         .btn-green { background: #28a745; color: white; }
         .btn-red { background: #dc3545; color: white; }
         .btn-sheets { background: #27ae60; color: white; } 
         label { font-weight: bold; font-size: 13.5px; color: #334155; }
-        input, select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+        input, select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: #fff; }
         .chk-box { transform: scale(1.15); cursor: pointer; }
         
         /* 狀態標籤樣式 */
@@ -44,12 +46,26 @@
         .status-recheck { background-color: #f8d7da; color: #721c24; }
         
         .slot-edit-box { display: inline-flex; align-items: center; gap: 4px; }
+
+        /* 手機版專屬排版優化 */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .header { padding: 12px 14px; }
+            .header h2 { font-size: 15px; }
+            .card { padding: 14px 12px; margin-bottom: 14px; }
+            .card h3 { font-size: 15px; }
+            .batch-submit-btn { width: 100%; margin-left: 0 !important; }
+            .slot-config-table { min-width: 480px !important; }
+            .slot-config-table th, .slot-config-table td { padding: 8px 10px; font-size: 12.5px; }
+            .records-action-bar { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .records-action-bar .btn { width: 100%; text-align: center; }
+        }
     </style>
 </head>
 <body>
 
 <div class="header">
-    <h2>👑 宿舍管理後台(測試版) —【<span style="color:#38bdf8;">{{ session['admin_area'] }}</span>】</h2>
+    <h2>👑 宿舍管理後台 —【<span style="color:#38bdf8;">{{ session['admin_area'] }}</span>】</h2>
     <a href="/admin/logout">🚪 登出</a>
 </div>
 
@@ -71,13 +87,13 @@
 <div class="card">
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
         <h3 style="margin: 0; border: none; padding: 0;">📅 檢查時段行事曆 ({{ session['admin_area'] }})</h3>
-        <label style="font-size: 12.5px; font-weight: normal; cursor: pointer; color: #475569;">
+        <label style="font-size: 12.5px; font-weight: normal; cursor: pointer; color: #475569; display: inline-flex; align-items: center; gap: 4px;">
             <input type="checkbox" id="toggleEmptySlots" onchange="initAdminScheduleTabs()" checked> 隱藏無人預約時段
         </label>
     </div>
     
     <!-- 日期切換 Tab 標籤 -->
-    <div id="admin_date_tabs" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;"></div>
+    <div id="admin_date_tabs" style="display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; margin-bottom: 10px;"></div>
 
     <!-- 時間軸排程列表 -->
     <div id="admin_schedule_container" style="display: flex; flex-direction: column; gap: 8px;">
@@ -126,8 +142,8 @@
     <h3>⚙️ 時段配置面板 ({{ session['admin_area'] }})</h3>
     
     <!-- 新增單一時段 -->
-    <div style="margin-bottom: 12px; background: #f8fafc; padding: 12px; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid #e2e8f0;">
-        <label>➕ 單一時段：</label>
+    <div style="margin-bottom: 12px; background: #f8fafc; padding: 12px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid #e2e8f0;">
+        <label style="white-space: nowrap;">➕ 單一時段：</label>
         <input type="date" id="newDateInput" required>
         
         <select id="newHourInput">
@@ -143,22 +159,22 @@
             <option value="45">45 分</option>
         </select>
         
-        <label>上限：</label>
-        <input type="number" id="maxLimit" value="3" style="width: 50px; text-align:center;">
+        <label style="white-space: nowrap;">上限：</label>
+        <input type="number" id="maxLimit" value="3" style="width: 54px; text-align:center;">
         <button class="btn btn-green" onclick="addSlot()">新增</button>
     </div>
 
     <!-- 批量產生時段 -->
-    <div style="background: #eef7ed; border: 1px solid #c3e6cb; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+    <div style="background: #eef7ed; border: 1px solid #c3e6cb; padding: 12px; border-radius: 8px; margin-bottom: 12px;">
         <h4 style="margin-top: 0; margin-bottom: 8px; color: #1e5631; font-size: 14px;">🤖 智慧批量自動產生時段</h4>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-            <div>
-                <label>日期：</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="white-space: nowrap;">日期：</label>
                 <input type="date" id="batch_date">
             </div>
 
-            <div>
-                <label>開始：</label>
+            <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                <label style="white-space: nowrap;">開始：</label>
                 <select id="batch_start_hour">
                     {% for h in range(7, 23) %}
                         {% set h_str = "%02d" | format(h) %}
@@ -173,8 +189,8 @@
                 </select>
             </div>
 
-            <div>
-                <label>結束：</label>
+            <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                <label style="white-space: nowrap;">結束：</label>
                 <select id="batch_end_hour">
                     {% for h in range(7, 23) %}
                         {% set h_str = "%02d" | format(h) %}
@@ -189,8 +205,8 @@
                 </select>
             </div>
 
-            <div>
-                <label>間隔：</label>
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="white-space: nowrap;">間隔：</label>
                 <select id="batch_interval">
                     <option value="15">15分</option>
                     <option value="30" selected>30分</option>
@@ -198,11 +214,11 @@
                     <option value="60">60分</option>
                 </select>
             </div>
-            <div>
-                <label>上限：</label>
-                <input type="number" id="batch_limit" value="3" min="1" style="width: 45px; text-align:center;">
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="white-space: nowrap;">上限：</label>
+                <input type="number" id="batch_limit" value="3" min="1" style="width: 50px; text-align:center;">
             </div>
-            <button class="btn btn-green" onclick="submitBatchSlots()" style="background: #218838; margin-left: auto;">
+            <button class="btn btn-green batch-submit-btn" onclick="submitBatchSlots()" style="background: #218838; margin-left: auto;">
                 ⚡ 批量上架
             </button>
         </div>
@@ -213,12 +229,15 @@
         <button class="btn btn-red" onclick="deleteSelectedSlots()" style="background: #e74c3c;">
             🗑️ 刪除選取時段
         </button>
-        <span style="color: #64748b; font-size: 12px;">（支援左側勾選批量刪除）</span>
+        <span style="color: #64748b; font-size: 12px; line-height: 1.4;">（可勾選批量刪除；切換日期時會保留已勾選項目）</span>
     </div>
+
+    <!-- 日期快速篩選標籤列（單排橫向滑動） -->
+    <div id="slot_config_date_tabs" style="display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; margin-bottom: 10px;"></div>
     
-    <!-- 📱 時段列表加上橫向滑動包裹容器 -->
+    <!-- 時段列表加上橫向滑動包裹容器 -->
     <div class="table-responsive">
-        <table style="min-width: 550px;">
+        <table class="slot-config-table" style="min-width: 550px;">
             <thead>
                 <tr>
                     <th style="width: 40px; text-align: center;">
@@ -237,7 +256,7 @@
                     {% set row_limit = row[1] if row[1] is integer else row[2] %}
                     
                     {% if row_area == session['admin_area'] %}
-                    <tr>
+                    <tr class="slot-config-row" data-slot-time="{{ row_time }}">
                         <td style="text-align: center;">
                             <input type="checkbox" name="slot_select" value="{{ row_time }}" class="chk-box">
                         </td>
@@ -267,14 +286,14 @@
 <!-- 📋 學生預約名冊總覽 -->
 <div class="card">
     <h3>📋 學生預約名冊總覽 ({{ session['admin_area'] }})</h3>
-    <div style="margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+    <div class="records-action-bar" style="margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
         <button class="btn btn-red" onclick="clearDatabase()" style="font-size:12.5px;">💥 清空本區預約</button>
         <a href="/admin/export/redirect" target="_blank" class="btn btn-sheets" style="font-size:12.5px;">
             📊 檢視 Google 試算表
         </a>
     </div>
     
-    <!-- 📱 學生名冊加上橫向滑動包裹容器 -->
+    <!-- 學生名冊加上橫向滑動包裹容器 -->
     <div class="table-responsive">
         <table>
             <thead>
@@ -283,24 +302,60 @@
                     <th style="width: 85px;">房號床位</th>
                     <th style="width: 80px;">姓名</th>
                     <th style="width: 120px; color: #d63031;">負責空間</th>
-                    <th style="min-width: 100px;">第1次檢查</th>
-                    <th style="min-width: 100px;">第2次檢查</th>
-                    <th style="min-width: 100px;">離宿檢查</th>
+                    <th style="min-width: 110px;">第1次檢查</th>
+                    <th style="min-width: 110px;">第2次檢查</th>
+                    <th style="min-width: 110px;">離宿檢查</th>
                     <th style="min-width: 120px;">學生備註</th>
                     <th style="width: 110px;">檢查狀態</th>
-                    <th style="width: 60px;">操作</th>
+                    <th style="width: 120px;">操作</th>
                 </tr>
             </thead>
             <tbody>
+                {% set area_slots = [] %}
+                {% for s in slots_data %}
+                    {% set s_time = s[0] if s[0] is string else s[1] %}
+                    {% set s_area = s[2] if s[2] is string else s[3] %}
+                    {% if s_area == session['admin_area'] %}
+                        {% set _ = area_slots.append(s_time) %}
+                    {% endif %}
+                {% endfor %}
+
                 {% for row in records %}
                 <tr>
                     <td>{{ row['id'] }}</td>
                     <td><b>{{ row['student_id'] }}</b></td>
                     <td>{{ row['name'] }}</td>
                     <td style="color: #d63031; font-weight: bold;">{{ row['job'] }}</td>
-                    <td style="background: #f8fafc;">{{ row['time1'] }}</td>
-                    <td style="background: #f8fafc;">{{ row['time2'] }}</td>
-                    <td style="background: #f8fafc;">{{ row['time3'] }}</td>
+                    <td style="background: #f8fafc;">
+                        <select id="t1_{{ row['student_id'] }}" style="padding: 4px 6px; font-size: 12.5px;">
+                            {% if row['time1'] and row['time1'] not in area_slots %}
+                                <option value="{{ row['time1'] }}" selected>{{ row['time1'] }}</option>
+                            {% endif %}
+                            {% for st in area_slots %}
+                                <option value="{{ st }}" {% if st == row['time1'] %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td style="background: #f8fafc;">
+                        <select id="t2_{{ row['student_id'] }}" style="padding: 4px 6px; font-size: 12.5px;">
+                            {% if row['time2'] and row['time2'] not in area_slots %}
+                                <option value="{{ row['time2'] }}" selected>{{ row['time2'] }}</option>
+                            {% endif %}
+                            {% for st in area_slots %}
+                                <option value="{{ st }}" {% if st == row['time2'] %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td style="background: #f8fafc;">
+                        <select id="t3_{{ row['student_id'] }}" style="padding: 4px 6px; font-size: 12.5px;">
+                            {% if row['time3'] and row['time3'] not in area_slots %}
+                                <option value="{{ row['time3'] }}" selected>{{ row['time3'] }}</option>
+                            {% endif %}
+                            {% for st in area_slots %}
+                                <option value="{{ st }}" {% if st == row['time3'] %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
                     <td style="color:#64748b; font-size: 12.5px; max-width: 180px; white-space: normal;">{{ row['note'] }}</td>
                     <td>
                         <select class="status-select {% if row['status'] == '合格' %}status-passed{% elif row['status'] == '待複檢' %}status-recheck{% else %}status-pending{% endif %}" 
@@ -311,7 +366,10 @@
                         </select>
                     </td>
                     <td>
-                        <button class="btn btn-red" onclick="deleteStudent('{{ row['student_id'] }}', '{{ row['name'] }}')" style="padding: 3px 8px; font-size: 11px;">刪除</button>
+                        <div style="display: inline-flex; gap: 4px;">
+                            <button class="btn btn-green" onclick="updateStudentTimes('{{ row['student_id'] }}', '{{ row['name'] }}')" style="padding: 3px 8px; font-size: 11px;">儲存時間</button>
+                            <button class="btn btn-red" onclick="deleteStudent('{{ row['student_id'] }}', '{{ row['name'] }}')" style="padding: 3px 8px; font-size: 11px;">刪除</button>
+                        </div>
                     </td>
                 </tr>
                 {% else %}
@@ -323,13 +381,20 @@
 </div>
 
 <script>
-    function updateStudentStatus(student_id, new_status) {
+    function updateStudentStatus(student_id, new_status, isRetry = false) {
         fetch("/admin/update_status", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ student_id: student_id, status: new_status })
         })
-        .then(res => res.json())
+        .then(async res => {
+            const text = await res.text();
+            try {
+                return JSON.parse(text);
+            } catch {
+                throw new Error(`伺服器回應異常（HTTP ${res.status}），請重新登入後台再試`);
+            }
+        })
         .then(data => {
             if (data.status === "success") {
                 window.location.reload();
@@ -337,7 +402,40 @@
                 alert("❌ 更新失敗：" + data.message);
             }
         })
-        .catch(err => alert("連線失敗，請檢查網路！"));
+        .catch(err => {
+            if (!isRetry) {
+                setTimeout(() => updateStudentStatus(student_id, new_status, true), 800);
+                return;
+            }
+            alert("❌ 狀態更新失敗：" + err.message);
+        });
+    }
+
+    function updateStudentTimes(student_id, name) {
+        const time1 = document.getElementById(`t1_${student_id}`).value;
+        const time2 = document.getElementById(`t2_${student_id}`).value;
+        const time3 = document.getElementById(`t3_${student_id}`).value;
+
+        if (!confirm(`確定要更改【${student_id} ${name}】同學的預約時段嗎？`)) return;
+
+        fetch("/admin/update_student_times", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                student_id: student_id,
+                time1: time1,
+                time2: time2,
+                time3: time3
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+            if (data.status === "success") {
+                window.location.reload();
+            }
+        })
+        .catch(() => alert("❌ 連線失敗，請稍後再試！"));
     }
 
     function updateSlotLimit(time_str, input_id) {
@@ -436,10 +534,13 @@
     }
 
     function toggleSelectAll(master) {
-        const checkboxes = document.getElementsByName('slot_select');
-        for (let i = 0; i < checkboxes.length; i++) {
-            checkboxes[i].checked = master.checked;
-        }
+        const rows = document.querySelectorAll('.slot-config-row');
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                const cb = row.querySelector('input[name="slot_select"]');
+                if (cb) cb.checked = master.checked;
+            }
+        });
     }
 
     function deleteSelectedSlots() {
@@ -560,8 +661,8 @@
             btn.className = "date-tab-btn";
             const isSelected = (d === currentSelectedDate);
             btn.style.cssText = isSelected
-                ? "padding: 5px 12px; border: 1px solid #2563eb; border-radius: 16px; background: #3b82f6; color: #fff; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;"
-                : "padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: #000; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;";
+                ? "flex-shrink: 0; padding: 5px 12px; border: 1px solid #2563eb; border-radius: 16px; background: #3b82f6; color: #fff; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;"
+                : "flex-shrink: 0; padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: #000; cursor: pointer; font-weight: bold; font-size: 12.5px; white-space: nowrap;";
 
             btn.onclick = function() {
                 currentSelectedDate = d;
@@ -598,7 +699,61 @@
         });
     }
 
-    window.addEventListener("DOMContentLoaded", initAdminScheduleTabs);
+    let selectedSlotConfigDate = "";
+    let slotConfigTabsInitialized = false;
+
+    function initSlotConfigTabs() {
+        const tabsBox = document.getElementById("slot_config_date_tabs");
+        const rows = document.querySelectorAll(".slot-config-row");
+        if (!tabsBox || rows.length === 0) return;
+
+        const dates = [];
+        rows.forEach(row => {
+            const fullTime = row.getAttribute("data-slot-time") || "";
+            const datePart = fullTime.split(" ")[0];
+            if (datePart) {
+                row.setAttribute("data-slot-date", datePart);
+                if (!dates.includes(datePart)) dates.push(datePart);
+            }
+        });
+
+        if (!slotConfigTabsInitialized && dates.length > 0) {
+            selectedSlotConfigDate = dates[0];
+            slotConfigTabsInitialized = true;
+        }
+
+        tabsBox.innerHTML = "";
+
+        const makeBtn = (label, value) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.innerText = label;
+            const active = (selectedSlotConfigDate === value);
+            btn.style.cssText = active
+                ? "flex-shrink: 0; padding: 5px 12px; border: 1px solid #2563eb; border-radius: 14px; background: #3b82f6; color: #fff; cursor: pointer; font-weight: bold; font-size: 12px; white-space: nowrap;"
+                : "flex-shrink: 0; padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; color: #334155; cursor: pointer; font-weight: bold; font-size: 12px; white-space: nowrap;";
+            btn.onclick = () => {
+                selectedSlotConfigDate = value;
+                const masterCb = document.getElementById("selectAllCheckbox");
+                if (masterCb) masterCb.checked = false;
+                initSlotConfigTabs();
+            };
+            return btn;
+        };
+
+        tabsBox.appendChild(makeBtn("全部", "ALL"));
+        dates.forEach(d => tabsBox.appendChild(makeBtn(d, d)));
+
+        rows.forEach(row => {
+            const d = row.getAttribute("data-slot-date");
+            row.style.display = (selectedSlotConfigDate === "ALL" || d === selectedSlotConfigDate) ? "" : "none";
+        });
+    }
+
+    window.addEventListener("DOMContentLoaded", function() {
+        initAdminScheduleTabs();
+        initSlotConfigTabs();
+    });
 </script>
 </body>
 </html>

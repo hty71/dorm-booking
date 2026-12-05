@@ -3,54 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>分區宿舍檢查預約系統 (測試版)</title>
+    <title>分區宿舍檢查預約系統(測試版)</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef2f5; margin: 0; padding: 20px; }
-        .container { max-width: 720px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
-        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        h2 { margin: 0; color: #2c3e50; font-size: 22px; }
-        .btn-query { background: #3498db; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s; }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #2c3e50; }
+        .container { max-width: 720px; margin: 0 auto; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+        h2 { margin: 0; color: #2c3e50; font-size: 21px; line-height: 1.35; }
+        .btn-query { background: #3498db; color: white; border: none; padding: 9px 14px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s; white-space: nowrap; flex-shrink: 0; }
         .btn-query:hover { background: #2980b9; }
 
-        .form-group { margin-bottom: 18px; }
+        .form-group { margin-bottom: 16px; }
         label { display: block; font-weight: bold; margin-bottom: 6px; color: #34495e; font-size: 14px; }
-        select, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; font-size: 15px; box-sizing: border-box; }
-        .notice-card { background: #fff8e1; border-left: 4px solid #f39c12; padding: 14px 18px; border-radius: 4px; margin-bottom: 20px; }
-        .notice-card h4 { margin: 0 0 6px 0; color: #d35400; font-size: 15px; }
-        .notice-content { font-size: 13.5px; color: #7f6000; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+        select, input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 15px; background: #fff; }
+        .notice-card { background: #fff8e1; border-left: 4px solid #f39c12; padding: 14px 16px; border-radius: 8px; margin-bottom: 18px; }
+        .notice-card h4 { margin: 0 0 8px 0; color: #d35400; font-size: 15px; }
+        .notice-content { font-size: 13.5px; color: #6e5200; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
         
-        .date-tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; }
+        .date-tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; -webkit-overflow-scrolling: touch; }
         .date-tab-btn { padding: 8px 14px; background: #e9ecef; border: 1px solid #ced4da; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: bold; color: #495057; white-space: nowrap; transition: 0.2s; }
         .date-tab-btn.active { background: #3498db; color: white; border-color: #2980b9; }
         
-        .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 18px; }
         .slot-card { border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px; cursor: pointer; transition: all 0.2s; position: relative; background: #fff; text-align: center; }
         .slot-card:hover { border-color: #3498db; transform: translateY(-2px); }
         .slot-card.selected { border-color: #27ae60; background: #f0fff4; box-shadow: 0 2px 8px rgba(39,174,96,0.15); }
         .slot-card.disabled { opacity: 0.55; cursor: not-allowed; background: #f8f9fa; border-color: #ddd; transform: none; }
-        .slot-time { font-size: 15px; font-weight: bold; color: #2d3748; margin-bottom: 6px; }
+        .slot-time { font-size: 14.5px; font-weight: bold; color: #2d3748; margin-bottom: 6px; }
         .slot-status { font-size: 12px; color: #718096; }
         .slot-badge-full { color: #e53e3e; font-weight: bold; }
         
-        .footer-box { border-top: 1px solid #edf2f7; padding-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .footer-box { border-top: 1px solid #edf2f7; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
         #count { font-size: 14px; font-weight: bold; color: #2c3e50; margin: 0; }
-        #submitBtn { padding: 10px 24px; background: #27ae60; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.2s; }
+        #submitBtn { padding: 10px 22px; background: #27ae60; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.2s; white-space: nowrap; }
         #submitBtn:disabled { background: #bdc3c7; cursor: not-allowed; }
 
         /* 查詢彈窗樣式 */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; }
-        .modal-box { background: white; width: 90%; max-width: 480px; border-radius: 8px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; padding: 16px; }
+        .modal-box { background: white; width: 100%; max-width: 480px; border-radius: 10px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
         .modal-header h3 { margin: 0; font-size: 18px; color: #2c3e50; }
-        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
-        .query-result-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin-top: 15px; display: none; font-size: 14px; line-height: 1.8; }
+        .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; }
+        .query-result-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-top: 15px; display: none; font-size: 14px; line-height: 1.8; }
+
+        /* 手機版專屬微調 */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 16px 14px; border-radius: 10px; }
+            .header-bar { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+            h2 { font-size: 18px; }
+            .btn-query { width: 100%; text-align: center; padding: 9px 12px; }
+            .notice-card { padding: 12px 14px; margin-bottom: 16px; }
+            .notice-card h4 { font-size: 14px; }
+            .notice-content { font-size: 13px; line-height: 1.65; }
+            label { font-size: 13.5px; }
+            select, input[type="text"] { font-size: 14.5px; padding: 9px 10px; }
+            .slots-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .slot-card { padding: 10px 8px; }
+            .slot-time { font-size: 13.5px; }
+            .footer-box { flex-direction: column; align-items: stretch; gap: 10px; }
+            #count { text-align: center; }
+            #submitBtn { width: 100%; padding: 11px 16px; }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="header-bar">
-        <h2>🏠 分區宿舍離宿檢查預約 (測試版)</h2>
+        <h2>🏠 分區宿舍離宿檢查預約(測試版)</h2>
         <button type="button" class="btn-query" onclick="openQueryModal()">🔍 查詢我的預約紀錄</button>
     </div>
 
@@ -103,8 +124,8 @@
             <input type="text" id="note" name="note">
         </div>
 
-        <div id="slots_section" style="display: none; margin-top: 25px;">
-            <label style="font-size: 15px; margin-bottom: 10px;">7. 請挑選「第1、2次檢查及離宿檢查」共 3 個時段（各時段必須分屬不同日期）：</label>
+        <div id="slots_section" style="display: none; margin-top: 22px;">
+            <label style="font-size: 14.5px; margin-bottom: 10px;">7. 請挑選「第1、2次檢查及離宿檢查」共 3 個時段（各時段必須分屬不同日期）：</label>
             
             <div id="date_tabs_bar" class="date-tabs-bar"></div>
 
@@ -174,6 +195,15 @@
 </div>
 
 <script>
+function resolveSlotDate(month, day, hour = 0, minute = 0) {
+    const now = new Date();
+    let year = now.getFullYear();
+    if ((now.getMonth() + 1) >= 10 && month <= 6) {
+        year += 1;
+    }
+    return new Date(year, month - 1, day, hour, minute);
+}
+
 function openQueryModal() {
     document.getElementById("queryModal").style.display = "flex";
     document.getElementById("queryResultBox").style.display = "none";
@@ -184,7 +214,6 @@ function closeQueryModal() {
     document.getElementById("queryModal").style.display = "none";
 }
 
-// 彈窗內依據選取的樓層動態生成房號床位下拉選單
 function handleQueryAreaChange() {
     const area = document.getElementById("query_area").value;
     const bedSelect = document.getElementById("query_bed");
@@ -225,7 +254,8 @@ function doQueryBooking() {
             resultBox.innerHTML = `
                 <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;">
                     <b>學生姓名：</b>${d.name} (${d.student_id})<br>
-                    <b>打掃區域：</b>${d.job}
+                    <b>打掃區域：</b>${d.job}<br>
+                    <b>檢查進度：</b>${d.check_status}
                 </div>
                 <div>
                     <b>第1次檢查：</b>${d.time1}<br>
@@ -370,7 +400,6 @@ function handleBedChange() {
 
 document.addEventListener("DOMContentLoaded", function() {
     const weekDays = ["(日)", "(一)", "(二)", "(三)", "(四)", "(五)", "(六)"];
-    const currentYear = new Date().getFullYear();
 
     document.querySelectorAll(".slot-card").forEach(card => {
         let rawStr = card.getAttribute("data-rawtime"); 
@@ -378,7 +407,7 @@ document.addEventListener("DOMContentLoaded", function() {
         let parts = rawStr.split(" ");
         let dateParts = parts[0].split("/"); 
         
-        let testDate = new Date(currentYear, parseInt(dateParts[0])-1, parseInt(dateParts[1]));
+        let testDate = resolveSlotDate(parseInt(dateParts[0], 10), parseInt(dateParts[1], 10));
         let fullDateText = `${parts[0]} ${weekDays[testDate.getDay()]}`; 
         
         card.querySelector(".js-time-display").innerText = `${parts[0]} ${weekDays[testDate.getDay()]} ${parts[1]}`;
@@ -476,22 +505,38 @@ document.getElementById("form").addEventListener("submit", function(e){
         return;
     }
 
-    const currentYear = new Date().getFullYear();
     let dateObjects = selectedTimes.map(timeStr => {
         let parts = timeStr.split(" ");
         let dateParts = parts[0].split("/");
         let timeParts = parts[1].split(":");
-        return new Date(currentYear, parseInt(dateParts[0])-1, parseInt(dateParts[1]), parseInt(timeParts[0]), parseInt(timeParts[1]));
+        return resolveSlotDate(
+            parseInt(dateParts[0], 10),
+            parseInt(dateParts[1], 10),
+            parseInt(timeParts[0], 10),
+            parseInt(timeParts[1], 10)
+        );
     });
 
-    dateObjects.sort((a, b) => a - b);
+dateObjects.sort((a, b) => a - b);
+
+    // 轉為「純日期（午夜 00:00）」計算日曆天數差，避免受當天小時分鐘影響
+    const dayDates = dateObjects.map(d => new Date(d.getFullYear(), d.getMonth(), d.getDate()));
     const oneDayMs = 24 * 60 * 60 * 1000;
 
-    if ((dateObjects[2] - dateObjects[0]) > 7 * oneDayMs) {
-        alert("❌ 第1次檢查時間必須在離宿檢查的前一週（7天）內。"); return;
+    const diffDays1 = Math.round((dayDates[2] - dayDates[0]) / oneDayMs); // 第1次距離離宿檢查的天數
+    const diffDays2 = Math.round((dayDates[2] - dayDates[1]) / oneDayMs); // 第2次距離離宿檢查的天數
+
+    if (diffDays1 < 1 || diffDays1 > 7) {
+        alert("❌ 第1次檢查時間必須在離宿檢查的前一週（1～7天）內。");
+        return;
     }
-    if ((dateObjects[2] - dateObjects[1]) > 2 * oneDayMs) {
-        alert("❌ 第2次檢查時間必須在離宿檢查的前兩天（2天）內。"); return;
+    if (diffDays2 < 2 || diffDays2 > 3) {
+        alert("❌ 第2次檢查時間必須在離宿檢查的前 2～3 天內。");
+        return;
+    }
+    if (dayDates[0] >= dayDates[1]) {
+        alert("❌ 第1次檢查日期必須早於第2次檢查日期。");
+        return;
     }
 
     let sortedTimes = dateObjects.map(d => {
